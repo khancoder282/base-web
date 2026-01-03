@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  username      String?    @unique
+  password      String?
+  fullName      String?
+  avatar        String?
+  providerId    Int
+  providerSsoId String?    @map("provider_sso_id")
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  sessions      Session[]
+  roles         String[]   @default(["USER"]) @map("roles")
+  auditLogs     AuditLog[]
+
+  @@index([email])
+  @@index([username])
+  @@index([isActive])
+  @@index([providerId])
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   @unique
+  isActive     Boolean  @default(true)
+  expiresAt    DateTime
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@index([isActive])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  method       String
+  path         String
+  statusCode   Int
+  duration     Float
+  ipAddress    String?
+  userAgent    String?
+  body         Json?
+  responseBody Json?
+  query        Json?
+  params       Json?
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([method])
+  @@index([statusCode])
+  @@map("audit_logs")
+}
